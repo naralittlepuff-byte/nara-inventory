@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NARA Inventory</title>
+<style>
+body{font-family:Arial;background:#f4f7f4;margin:0;color:#26352d}
+header{background:#829b86;color:white;padding:22px}
+header h2{margin:0}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 8px #ddd}
+input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
+button{background:#829b86;color:white;border:0;font-weight:bold}
+.item{border-bottom:1px solid #ddd;padding:12px 0}
+.small{color:#68776c;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h2>NARA LITTLE PUFF</h2>
+<p>Inventory Management System</p>
+</header>
+<main>
+<div class="card">
+<h3>Ringkasan Stok</h3>
+<h1 id="total">0</h1>
+<p class="small">Total seluruh stok barang</p>
+</div>
+
+<div class="card">
+<h3>Tambah Produk</h3>
+<input id="nama" placeholder="Nama produk">
+<input id="warna" placeholder="Warna">
+<input id="ukuran" placeholder="Ukuran (S/M/L/XL)">
+<input id="sku" placeholder="Kode SKU / Barcode">
+<input id="stok" type="number" placeholder="Jumlah stok">
+<button onclick="tambah()">Simpan Produk</button>
+</div>
+
+<div class="card">
+<h3>Daftar Produk</h3>
+<input id="cari" placeholder="Cari produk atau barcode..." oninput="tampil()">
+<div id="daftar"></div>
+</div>
+
+<div class="card">
+<h3>Perubahan Stok</h3>
+<input id="kode" placeholder="Masukkan / scan kode SKU">
+<select id="jenis">
+<option value="masuk">Stok Masuk</option>
+<option value="keluar">Stok Keluar</option>
+</select>
+<input id="jumlah" type="number" placeholder="Jumlah">
+<button onclick="ubahStok()">Simpan Perubahan</button>
+</div>
+</main>
+
+<script>
+let produk=JSON.parse(localStorage.getItem("nara_stok")||"[]");
+
+function simpan(){
+localStorage.setItem("nara_stok",JSON.stringify(produk));
+tampil();
+}
+
+function tambah(){
+let nama=document.getElementById("nama").value.trim();
+let warna=document.getElementById("warna").value.trim();
+let ukuran=document.getElementById("ukuran").value.trim();
+let sku=document.getElementById("sku").value.trim();
+let stok=Number(document.getElementById("stok").value);
+
+if(!nama||!sku||!Number.isFinite(stok)||stok<0){
+alert("Lengkapi nama, SKU, dan stok dengan benar.");
+return;
+}
+if(produk.some(p=>p.sku===sku)){
+alert("Kode SKU sudah digunakan.");
+return;
+}
+produk.push({nama,warna,ukuran,sku,stok});
+simpan();
+["nama","warna","ukuran","sku","stok"].forEach(id=>document.getElementById(id).value="");
+alert("Produk berhasil disimpan.");
+}
+
+function ubahStok(){
+let sku=document.getElementById("kode").value.trim();
+let jenis=document.getElementById("jenis").value;
+let jumlah=Number(document.getElementById("jumlah").value);
+let p=produk.find(x=>x.sku===sku);
+
+if(!p||!Number.isInteger(jumlah)||jumlah<=0){
+alert("Kode tidak ditemukan atau jumlah tidak valid.");
+return;
+}
+if(jenis==="keluar"&&p.stok<jumlah){
+alert("Stok tidak mencukupi.");
+return;
+}
+p.stok+=jenis==="masuk"?jumlah:-jumlah;
+simpan();
+alert("Stok berhasil diperbarui.");
+document.getElementById("kode").value="";
+document.getElementById("jumlah").value="";
+}
+
+function tampil(){
+let q=document.getElementById("cari").value.toLowerCase();
+let hasil=produk.filter(p=>(p.nama+" "+p.warna+" "+p.ukuran+" "+p.sku).toLowerCase().includes(q));
+document.getElementById("total").textContent=produk.reduce((a,p)=>a+p.stok,0);
+document.getElementById("daftar").innerHTML=hasil.map(p=>
+`<div class="item"><b>${p.nama}</b><br>
+${p.warna} | ${p.ukuran}<br>
+<span class="small">SKU: ${p.sku}</span><br>
+Stok: <b>${p.stok}</b></div>`
+).join("")||"Belum ada produk.";
+}
+tampil();
+</script>
+</body>
+</html>
